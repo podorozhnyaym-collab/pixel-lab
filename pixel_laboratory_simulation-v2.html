@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Піксельна лабораторія — Симуляція з комп'ютерної графіки</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --accent: #0f172a;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --warning: #d97706;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: white;
+    padding: 18px 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  header h1 { margin: 0 0 4px; font-size: 1.5rem; }
+  header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 24px 0;
+    background: #e2e8f0;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .tab-btn {
+    padding: 10px 18px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border-radius: 8px 8px 0 0;
+    transition: 0.2s;
+  }
+  .tab-btn:hover { background: rgba(255,255,255,0.6); }
+  .tab-btn.active {
+    background: var(--bg);
+    color: var(--primary);
+    box-shadow: 0 -2px 5px rgba(0,0,0,0.05);
+  }
+
+  .container {
+    max-width: 1150px;
+    margin: 20px auto;
+    padding: 0 20px 40px;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    border: 1px solid var(--border);
+  }
+  .card h2 {
+    margin-top: 0;
+    font-size: 1.15rem;
+    color: var(--accent);
+    border-bottom: 2px solid var(--bg);
+    padding-bottom: 8px;
+  }
+
+  .control-group { margin-bottom: 16px; }
+  .control-group label {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    margin-bottom: 6px;
+    font-size: 0.92rem;
+  }
+  input[type="range"] { width: 100%; cursor: pointer; }
+  select, button.action-btn {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.92rem;
+  }
+  button.action-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button.action-btn:hover { background: var(--primary-hover); }
+  button.action-btn.secondary {
+    background: #475569;
+  }
+  button.action-btn.secondary:hover { background: #334155; }
+
+  .canvas-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 16px;
+    min-height: 290px;
+    position: relative;
+  }
+  canvas {
+    border: 1px solid #94a3b8;
+    background: white;
+    image-rendering: pixelated;
+  }
+  .stats-box {
+    background: #eff6ff;
+    border-left: 4px solid var(--primary);
+    padding: 12px 14px;
+    border-radius: 6px;
+    margin-top: 14px;
+    font-size: 0.92rem;
+  }
+  .stats-box strong { color: #1e3a8a; }
+
+  .color-preview {
+    width: 100%;
+    height: 110px;
+    border-radius: 10px;
+    border: 2px solid #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    color: white;
+    margin-bottom: 14px;
+  }
+  .preset-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .preset-btn {
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  .preset-btn:hover { background: #e2e8f0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 0.9rem;
+  }
+  th, td {
+    padding: 10px;
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+  th { background: #f1f5f9; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .badge-yes { background: #dcfce7; color: #166534; }
+  .badge-no { background: #fee2e2; color: #991b1b; }
+
+  .quest-item {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .quest-status {
+    font-weight: 700;
+    margin-top: 6px;
+    color: var(--muted);
+  }
+  .quest-status.done { color: var(--success); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎨 Піксельна лабораторія — Інтерактивна симуляція</h1>
+  <p>Дослідження характеристик растрових зображень, роздільності, глибини кольору, колірних моделей та форматів файлів</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="openTab('tab1', this)">1. Пікселі та роздільність (DPI)</button>
+  <button class="tab-btn" onclick="openTab('tab2', this)">2. Глибина кольору та обсяг</button>
+  <button class="tab-btn" onclick="openTab('tab3', this)">3. Колірні моделі (RGB / CMYK / HSB)</button>
+  <button class="tab-btn" onclick="openTab('tab4', this)">4. Формати файлів</button>
+  <button class="tab-btn" onclick="openTab('tab5', this)">5. Міні-квест для учнів</button>
+</div>
+
+<div class="container">
+
+  <!-- ВКЛАДКА 1 -->
+  <div id="tab1" class="tab-panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Налаштування роздільності та масштабування</h2>
+        <div class="control-group">
+          <label>
+            <span>Роздільність (DPI — крапок на дюйм):</span>
+            <span id="dpiVal">72 dpi</span>
+          </label>
+          <input type="range" id="dpiRange" min="0" max="4" value="2" oninput="updateDpiSim()">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:#64748b;">
+            <span>10 dpi</span><span>24 dpi</span><span>72 dpi</span><span>96 dpi</span><span>300 dpi</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>
+            <input type="checkbox" id="showGrid" checked onchange="updateDpiSim()">
+            Показувати піксельну сітку (ефект лупи)
+          </label>
+        </div>
+
+        <div class="control-group">
+          <label>Оберіть тестовий об'єкт:</label>
+          <select id="shapeSelect" onchange="resetScaleDemo(); updateDpiSim()">
+            <option value="circle">Чорне коло (приклад зі слайда 10–300 dpi)</option>
+            <option value="berry">Ягода з листочком (приклад 26×14 пікселів)</option>
+            <option value="ring">Синє кільце (експеримент зі зменшенням і збільшенням)</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+          <button class="action-btn" onclick="runScaleExperiment()">📉 Зменшити в 10 разів → 📈 Збільшити</button>
+          <button class="action-btn secondary" onclick="resetScaleDemo(); updateDpiSim()">Скинути оригінал</button>
+        </div>
+
+        <div class="stats-box" id="dpiInfo">
+          За однакових геометричних розмірів (наприклад, 2×2 дюйми) кількість пікселів визначає чіткість меж.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Візуалізація на екрані / друці</h2>
+        <div class="canvas-box">
+          <canvas id="dpiCanvas" width="260" height="260"></canvas>
+          <p id="canvasCaption" style="margin:10px 0 0; font-size:0.9rem; color:#475569; text-align:center;"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 2 -->
+  <div id="tab2" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Глибина кольору та розмір файлу</h2>
+        <div class="control-group">
+          <label>
+            <span>Глибина кольору (бітів на 1 піксель):</span>
+            <span id="depthVal">24 біти</span>
+          </label>
+          <select id="depthSelect" style="width:100%;" onchange="updateDepthSim()">
+            <option value="1">1 біт — 2 кольори (чорно-біле)</option>
+            <option value="3">3 біти — 8 кольорів (приклад із будиночком)</option>
+            <option value="8">8 бітів (1 байт) — 256 кольорів</option>
+            <option value="16">16 бітів (2 байти) — 65 536 кольорів</option>
+            <option value="24" selected>24 біти (3 байти) — 16 777 216 кольорів (фотоякість)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>Розміри зображення (ширина × висота у пікселях):</label>
+          <select id="resPreset" style="width:100%;" onchange="updateDepthSim()">
+            <option value="64x64">64 × 64 (мала іконка — 4 096 пікселів)</option>
+            <option value="800x600">800 × 600 (480 000 пікселів)</option>
+            <option value="1366x768">1366 × 768 (екран ноутбука — 1 049 088 пікселів)</option>
+            <option value="1920x1080" selected>1920 × 1080 (Full HD — 2 073 600 пікселів)</option>
+          </select>
+        </div>
+
+        <div class="stats-box" id="depthStats"></div>
+      </div>
+
+      <div class="card">
+        <h2>Як глибина кольору впливає на плавність переходів</h2>
+        <div class="canvas-box">
+          <canvas id="depthCanvas" width="280" height="220"></canvas>
+          <p style="margin:10px 0 0; font-size:0.88rem; color:#475569; text-align:center;">
+            Зверніть увагу на «сходинки» (постеризацію) градієнта за малої глибини кольору.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3 -->
+  <div id="tab3" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Конструктор колірних моделей</h2>
+        <div class="control-group">
+          <label>Оберіть колірну модель:</label>
+          <select id="modelSelect" style="width:100%;" onchange="switchColorModel()">
+            <option value="RGB">RGB (Червоний, Зелений, Синій — для екранів)</option>
+            <option value="CMYK">CMYK (Блакитний, Пурпурний, Жовтий, Чорний — для друку)</option>
+            <option value="HSB">HSB (Відтінок, Насиченість, Яскравість — сприйняття людиною)</option>
+          </select>
+        </div>
+
+        <!-- RGB Controls -->
+        <div id="rgbControls">
+          <div class="control-group">
+            <label><span>Red (Червоний, 0–255):</span><span id="rVal">255</span></label>
+            <input type="range" id="rIn" min="0" max="255" value="255" oninput="updateColor()">
+          </div>
+          <div class="control-group">
+            <label><span>Green (Зелений, 0–255):</span><span id="gVal">255</span></label>
+            <input type="range" id="gIn" min="0" max="255" value="255" oninput="updateColor()">
+          </div>
+          <div class="control-group">
+            <label><span>Blue (Синій, 0–255):</span><span id="bVal">0</span></label>
+            <input type="range" id="bIn" min="0" max="255" value="0" oninput="updateColor()">
+          </div>
+          <div class="preset-btns">
+            <button class="preset-btn" onclick="setRGB(255,0,0)">Червоний (255,0,0)</button>
+            <button class="preset-btn" onclick="setRGB(0,255,0)">Зелений (0,255,0)</button>
+            <button class="preset-btn" onclick="setRGB(0,0,255)">Синій (0,0,255)</button>
+            <button class="preset-btn" onclick="setRGB(255,255,0)">Жовтий (255,255,0)</button>
+            <button class="preset-btn" onclick="setRGB(0,255,255)">Блакитний (0,255,255)</button>
+            <button class="preset-btn" onclick="setRGB(255,0,255)">Пурпурний (255,0,255)</button>
+            <button class="preset-btn" onclick="setRGB(255,255,255)">Білий (255,255,255)</button>
+            <button class="preset-btn" onclick="setRGB(0,0,0)">Чорний (0,0,0)</button>
+          </div>
+        </div>
+
+        <!-- CMYK Controls -->
+        <div id="cmykControls" style="display:none;">
+          <div class="control-group">
+            <label><span>Cyan (Блакитний, 0–100%):</span><span id="cVal">0%</span></label>
+            <input type="range" id="cIn" min="0" max="100" value="0" oninput="updateColor()">
+          </div>
+          <div class="control-group">
+            <label><span>Magenta (Пурпурний, 0–100%):</span><span id="mVal">0%</span></label>
+            <input type="range" id="mIn" min="0" max="100" value="0" oninput="updateColor()">
+          </div>
+          <div class="control-group">
+            <label><span>Yellow (Жовтий, 0–100%):</span><span id="yVal">100%</span></label>
+            <input type="range" id="yIn" min="0" max="100" value="100" oninput="updateColor()">
+          </div>
+          <div class="control-group">
+            <label><span>blacK (Чорний, 0–100%):</span><span id="kVal">0%</span></label>
+            <input type="range" id="kIn" min="0" max="100" value="0" oninput="updateColor()">
+          </div>
+          <div class="preset-btns">
+            <button class="preset-btn" onclick="setCMYK(0,0,0,0)">Білий папір (0,0,0,0)</button>
+            <button class="preset-btn" onclick="setCMYK(0,0,0,100)">Чорний (0,0,0,100)</button>
+            <button class="preset-btn" onclick="setCMYK(100,0,100,0)">Зелений (100,0,100,0)</button>
+            <button class="preset-btn" onclick="setCMYK(0,100,100,0)">Червоний (0,100,100,0)</button>
+          </div>
+        </div>
+
+        <!-- HSB Controls -->
+        <div id="hsbControls" style="display:none;">
+          <div class="control-group">
+            <label><span>Hue (Відтінок, 0–360°):</span><span id="hVal">60°</span></label>
+            <input type="range" id="hIn" min="0" max="360" value="60" oninput="updateColor()">
+          </div>
+          <div class="control-group">
+            <label><span>Saturation (Насиченість, 0–100%):</span><span id="sVal">100%</span></label>
+            <input type="range" id="sIn" min="0" max="100" value="100" oninput="updateColor()">
+          </div>
+          <div class="control-group">
+            <label><span>Brightness (Яскравість, 0–100%):</span><span id="brVal">100%</span></label>
+            <input type="range" id="brIn" min="0" max="100" value="100" oninput="updateColor()">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Результат змішування кольорів</h2>
+        <div id="colorBox" class="color-preview" style="background: rgb(255, 255, 0);">
+          RGB(255, 255, 0)
+        </div>
+        <div class="stats-box" id="colorExplain"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 4 -->
+  <div id="tab4" class="tab-panel">
+    <div class="card">
+      <h2>Порівняння форматів растрових файлів</h2>
+      <p>Оберіть сценарій використання, щоб перевірити, який формат підходить найкраще:</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+        <button class="action-btn" onclick="highlightFormat('JPG')">📷 Фото для сайту (малий розмір)</button>
+        <button class="action-btn" onclick="highlightFormat('PNG')">🖼️ Логотип із прозорим фоном без втрат</button>
+        <button class="action-btn" onclick="highlightFormat('GIF')">🎞️ Проста анімація (до 256 кольорів)</button>
+        <button class="action-btn" onclick="highlightFormat('BMP')">💾 Оригінал без стиснення</button>
+      </div>
+      <div id="formatTip" class="stats-box" style="margin-bottom:14px;">
+        Натисніть на одну з кнопок вище, щоб побачити рекомендацію.
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Формат</th>
+            <th>Стиснення</th>
+            <th>Кількість кольорів</th>
+            <th>Прозорість</th>
+            <th>Анімація</th>
+            <th>Типове призначення</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="row-BMP">
+            <td><strong>BMP</strong></td>
+            <td>Без стиснення (великий обсяг)</td>
+            <td>До ~16,8 млн</td>
+            <td><span class="badge badge-no">Ні</span></td>
+            <td><span class="badge badge-no">Ні</span></td>
+            <td>Зберігання нестиснених растрових даних</td>
+          </tr>
+          <tr id="row-PNG">
+            <td><strong>PNG</strong></td>
+            <td>Без втрати якості</td>
+            <td>Від 65 536 до &gt; 4 млрд</td>
+            <td><span class="badge badge-yes">Так</span></td>
+            <td><span class="badge badge-no">Ні</span></td>
+            <td>Веб-графіка, іконки, скріншоти, прозорий фон</td>
+          </tr>
+          <tr id="row-JPG">
+            <td><strong>JPG</strong></td>
+            <td>Із втратою якості</td>
+            <td>До ~16,8 млн</td>
+            <td><span class="badge badge-no">Ні</span></td>
+            <td><span class="badge badge-no">Ні</span></td>
+            <td>Фотографії та публікація фото в Інтернеті</td>
+          </tr>
+          <tr id="row-GIF">
+            <td><strong>GIF</strong></td>
+            <td>Без втрат (для 256 кольорів)</td>
+            <td>До 256 кольорів</td>
+            <td><span class="badge badge-yes">Так</span></td>
+            <td><span class="badge badge-yes">Так</span></td>
+            <td>Схеми, логотипи, проста веб-анімація</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 5 -->
+  <div id="tab5" class="tab-panel">
+    <div class="card">
+      <h2>🎯 Міні-квест: перевір себе у симуляторі</h2>
+      <p>Виконуй завдання у вкладках 1–4 — симулятор автоматично зарахує результат!</p>
+
+      <div class="quest-item">
+        <strong>Завдання 1 (Роздільність):</strong> У вкладці 1 встановіть роздільність <strong>300 dpi</strong> та порівняйте її з 10 dpi.
+        <div class="quest-status" id="q1">Статус: очікує виконання...</div>
+      </div>
+
+      <div class="quest-item">
+        <strong>Завдання 2 (Глибина кольору):</strong> У вкладці 2 оберіть глибину кольору <strong>3 біти</strong> (як у прикладі з 8 кольорами) або <strong>8 бітів</strong> (256 кольорів).
+        <div class="quest-status" id="q2">Статус: очікує виконання...</div>
+      </div>
+
+      <div class="quest-item">
+        <strong>Завдання 3 (Модель RGB):</strong> У вкладці 3 у моделі RGB утворіть <strong>пурпурний колір</strong> (Red = 255, Green = 0, Blue = 255).
+        <div class="quest-status" id="q3">Статус: очікує виконання...</div>
+      </div>
+
+      <div class="quest-item">
+        <strong>Завдання 4 (Модель CMYK):</strong> У вкладці 3 перейдіть у модель CMYK та отримайте <strong>білий колір</strong> (усі значення по 0%).
+        <div class="quest-status" id="q4">Статус: очікує виконання...</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const dpiLevels = [10, 24, 72, 96, 300];
+  let degradedRing = false;
+
+  function openTab(tabId, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function markQuest(id, text) {
+    const el = document.getElementById(id);
+    el.textContent = "Статус: ✅ Виконано! " + text;
+    el.classList.add('done');
+  }
+
+  // --- TAB 1: DPI & SCALING ---
+  function resetScaleDemo() {
+    degradedRing = false;
+  }
+
+  function runScaleExperiment() {
+    document.getElementById('shapeSelect').value = 'ring';
+    degradedRing = true;
+    updateDpiSim();
+  }
+
+  function updateDpiSim() {
+    const idx = parseInt(document.getElementById('dpiRange').value);
+    const dpi = dpiLevels[idx];
+    document.getElementById('dpiVal').textContent = dpi + ' dpi';
+    const showGrid = document.getElementById('showGrid').checked;
+    const shape = document.getElementById('shapeSelect').value;
+
+    if (dpi === 300) markQuest('q1', 'Висока роздільність забезпечує гладкі контури.');
+
+    const canvas = document.getElementById('dpiCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Map DPI to grid resolution on canvas
+    const gridMap = { 10: 13, 24: 26, 72: 52, 96: 65, 300: 130 };
+    let cells = degradedRing ? 16 : gridMap[dpi];
+    const cellSize = W / cells;
+
+    const off = document.createElement('canvas');
+    off.width = cells;
+    off.height = cells;
+    const octx = off.getContext('2d');
+    octx.fillStyle = '#ffffff';
+    octx.fillRect(0, 0, cells, cells);
+
+    if (shape === 'circle') {
+      octx.fillStyle = '#0f172a';
+      octx.beginPath();
+      octx.arc(cells / 2, cells / 2, cells * 0.4, 0, Math.PI * 2);
+      octx.fill();
+    } else if (shape === 'ring') {
+      octx.strokeStyle = '#1d4ed8';
+      octx.lineWidth = Math.max(1.5, cells * 0.14);
+      octx.beginPath();
+      octx.arc(cells / 2, cells / 2, cells * 0.34, 0, Math.PI * 2);
+      octx.stroke();
+    } else if (shape === 'berry') {
+      // Green leaf
+      octx.fillStyle = '#16a34a';
+      octx.beginPath();
+      octx.ellipse(cells * 0.35, cells * 0.38, cells * 0.2, cells * 0.12, -0.5, 0, Math.PI * 2);
+      octx.fill();
+      // Red berries
+      octx.fillStyle = '#dc2626';
+      const pts = [[0.55,0.52],[0.42,0.65],[0.66,0.64],[0.54,0.75]];
+      pts.forEach(p => {
+        octx.beginPath();
+        octx.arc(cells * p[0], cells * p[1], cells * 0.11, 0, Math.PI * 2);
+        octx.fill();
+      });
+    }
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, W, H);
+
+    if (showGrid && cells <= 65) {
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < cells; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * cellSize, 0);
+        ctx.lineTo(i * cellSize, H);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i * cellSize);
+        ctx.lineTo(W, i * cellSize);
+        ctx.stroke();
+      }
+    }
+
+    const cap = document.getElementById('canvasCaption');
+    const info = document.getElementById('dpiInfo');
+    if (degradedRing) {
+      cap.textContent = 'Результат після зменшення у 10 разів і повторного збільшення!';
+      info.innerHTML = '<strong>Висновок (недолік растрової графіки):</strong> При зменшенні зображення втрачає пікселі, а при зворотному збільшенні комп’ютер не може відновити втрачені деталі — з’являються великі «сходинки».';
+    } else {
+      cap.textContent = `Сітка: ${cells} × ${cells} пікселів (імітація ${dpi} dpi)`;
+      info.innerHTML = `<strong>Параметр ${dpi} dpi:</strong> Чим більше пікселів припадає на одиницю довжини, тим більше дрібних деталей можна зобразити і тим менш помітна зернистість.`;
+    }
+  }
+
+  // --- TAB 2: COLOR DEPTH ---
+  function updateDepthSim() {
+    const bits = parseInt(document.getElementById('depthSelect').value);
+    const resStr = document.getElementById('resPreset').value;
+    const [w, h] = resStr.split('x').map(Number);
+
+    document.getElementById('depthVal').textContent = bits + (bits === 1 ? ' біт' : (bits < 5 ? ' біти' : ' бітів'));
+
+    if (bits === 3 || bits === 8) {
+      markQuest('q2', `Обрано глибину кольору ${bits} біт(ів) (${Math.pow(2, bits)} кольорів).`);
+    }
+
+    const colors = Math.pow(2, bits);
+    const totalPixels = w * h;
+    const totalBits = totalPixels * bits;
+    const totalBytes = totalBits / 8;
+    const totalKB = (totalBytes / 1024).toFixed(1);
+    const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
+
+    document.getElementById('depthStats').innerHTML = `
+      <div><strong>Кількість можливих кольорів:</strong> 2<sup>${bits}</sup> = ${colors.toLocaleString('uk-UA')}</div>
+      <div><strong>Кількість пікселів:</strong> ${w} × ${h} = ${totalPixels.toLocaleString('uk-UA')}</div>
+      <div><strong>Обсяг нестисненого файлу:</strong> ${totalBytes.toLocaleString('uk-UA')} байт (≈ ${totalKB} КБ або <strong>${totalMB} МБ</strong>)</div>
+    `;
+
+    // Draw quantized rainbow gradient
+    const canvas = document.getElementById('depthCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const levels = bits === 1 ? 2 : (bits === 3 ? 2 : (bits === 8 ? 6 : (bits === 16 ? 32 : 256)));
+
+    const img = ctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        let r = Math.round((x / W) * 255);
+        let g = Math.round((y / H) * 255);
+        let b = Math.round(((W - x) / W) * 200);
+
+        if (bits === 1) {
+          const lum = (r + g + b) / 3 > 127 ? 255 : 0;
+          r = g = b = lum;
+        } else {
+          const step = 255 / (levels - 1);
+          r = Math.round(Math.round(r / step) * step);
+          g = Math.round(Math.round(g / step) * step);
+          b = Math.round(Math.round(b / step) * step);
+        }
+        const i = (y * W + x) * 4;
+        img.data[i] = r;
+        img.data[i + 1] = g;
+        img.data[i + 2] = b;
+        img.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  // --- TAB 3: COLOR MODELS ---
+  function switchColorModel() {
+    const m = document.getElementById('modelSelect').value;
+    document.getElementById('rgbControls').style.display = m === 'RGB' ? 'block' : 'none';
+    document.getElementById('cmykControls').style.display = m === 'CMYK' ? 'block' : 'none';
+    document.getElementById('hsbControls').style.display = m === 'HSB' ? 'block' : 'none';
+    updateColor();
+  }
+
+  function setRGB(r, g, b) {
+    document.getElementById('rIn').value = r;
+    document.getElementById('gIn').value = g;
+    document.getElementById('bIn').value = b;
+    updateColor();
+  }
+
+  function setCMYK(c, m, y, k) {
+    document.getElementById('cIn').value = c;
+    document.getElementById('mIn').value = m;
+    document.getElementById('yIn').value = y;
+    document.getElementById('kIn').value = k;
+    updateColor();
+  }
+
+  function hsbToRgb(h, s, v) {
+    s /= 100; v /= 100;
+    const c = v * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+  }
+
+  function updateColor() {
+    const model = document.getElementById('modelSelect').value;
+    const box = document.getElementById('colorBox');
+    const exp = document.getElementById('colorExplain');
+    let r = 0, g = 0, b = 0, label = '';
+
+    if (model === 'RGB') {
+      r = parseInt(document.getElementById('rIn').value);
+      g = parseInt(document.getElementById('gIn').value);
+      b = parseInt(document.getElementById('bIn').value);
+      document.getElementById('rVal').textContent = r;
+      document.getElementById('gVal').textContent = g;
+      document.getElementById('bVal').textContent = b;
+      label = `RGB(${r}, ${g}, ${b})`;
+      exp.innerHTML = `<strong>Адитивна модель RGB:</strong> Колір утворюється додаванням світлових променів екрана. Максимум усіх трьох (255, 255, 255) дає <strong>білий</strong>, а нулі (0, 0, 0) — <strong>чорний</strong>.`;
+      if (r === 255 && g === 0 && b === 255) {
+        markQuest('q3', 'Пурпурний колір отримано змішуванням червоного та синього.');
+      }
+    } else if (model === 'CMYK') {
+      const c = parseInt(document.getElementById('cIn').value);
+      const m = parseInt(document.getElementById('mIn').value);
+      const y = parseInt(document.getElementById('yIn').value);
+      const k = parseInt(document.getElementById('kIn').value);
+      document.getElementById('cVal').textContent = c + '%';
+      document.getElementById('mVal').textContent = m + '%';
+      document.getElementById('yVal').textContent = y + '%';
+      document.getElementById('kVal').textContent = k + '%';
+
+      r = Math.round(255 * (1 - c / 100) * (1 - k / 100));
+      g = Math.round(255 * (1 - m / 100) * (1 - k / 100));
+      b = Math.round(255 * (1 - y / 100) * (1 - k / 100));
+      label = `CMYK(${c}%, ${m}%, ${y}%, ${k}%)`;
+      exp.innerHTML = `<strong>Субтрактивна модель CMYK (для друку):</strong> Нульовий вміст усіх фарб (0, 0, 0, 0) залишає папір <strong>білим</strong>, а 100% — дає <strong>чорний</strong>.`;
+      if (c === 0 && m === 0 && y === 0 && k === 0) {
+        markQuest('q4', 'У CMYK відсутність фарби відповідає білому кольору.');
+      }
+    } else {
+      const h = parseInt(document.getElementById('hIn').value);
+      const s = parseInt(document.getElementById('sIn').value);
+      const br = parseInt(document.getElementById('brIn').value);
+      document.getElementById('hVal').textContent = h + '°';
+      document.getElementById('sVal').textContent = s + '%';
+      document.getElementById('brVal').textContent = br + '%';
+      [r, g, b] = hsbToRgb(h, s, br);
+      label = `HSB(${h}°, ${s}%, ${br}%)`;
+      exp.innerHTML = `<strong>Модель HSB:</strong> Найближча до сприйняття кольору людиною. Керує окремо колірним тоном (Hue), насиченістю (Saturation) та яскравістю (Brightness).`;
+    }
+
+    box.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+    box.textContent = label;
+    box.style.color = (r * 0.299 + g * 0.587 + b * 0.114) > 160 ? '#0f172a' : '#ffffff';
+    box.style.textShadow = (r * 0.299 + g * 0.587 + b * 0.114) > 160 ? 'none' : '0 1px 3px rgba(0,0,0,0.5)';
+  }
+
+  // --- TAB 4: FORMATS ---
+  function highlightFormat(fmt) {
+    ['BMP', 'PNG', 'JPG', 'GIF'].forEach(f => {
+      document.getElementById('row-' + f).style.background = f === fmt ? '#dbeafe' : '';
+    });
+    const tips = {
+      JPG: '<strong>Правильний вибір — JPG!</strong> Забезпечує малий розмір файлу завдяки стисненню з втратою якості, що ідеально для фотографій в Інтернеті.',
+      PNG: '<strong>Правильний вибір — PNG!</strong> Стискає без втрати якості та підтримує прозорий фон, тому чудово підходить для логотипів та елементів інтерфейсу.',
+      GIF: '<strong>Правильний вибір — GIF!</strong> Підтримує прозорість та анімацію, але обмежує палітру 256 кольорами.',
+      BMP: '<strong>Правильний вибір — BMP!</strong> Зберігає кожен піксель без стиснення, тому файл займає багато місця.'
+    };
+    document.getElementById('formatTip').innerHTML = tips[fmt];
+  }
+
+  // Init
+  updateDpiSim();
+  updateDepthSim();
+  updateColor();
+</script>
+</body>
+</html>
